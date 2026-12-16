@@ -6,7 +6,7 @@ Embeddings (EMBED_BACKEND)
               deployment uses. Needs OPENROUTER_API_KEY.
 Reranking (RERANK_BACKEND)
 - local      (default): fastembed cross-encoder (BAAI/bge-reranker-base).
-- openrouter: cohere/rerank-v3.5 through OpenRouter, as in the n8n search tool.
+- openrouter: cohere/rerank-5-fast through OpenRouter, as in the n8n search tool.
 
 python -m copilot.embed                          # build the embedding cache for EMBED_BACKEND
 EMBED_BACKEND=openrouter RERANK_BACKEND=openrouter python -m evals.run_eval   # eval the production models
@@ -99,10 +99,10 @@ _ce = None
 
 
 def _reranker():
-    """Cross-encoder reranker: local fastembed by default, or cohere/rerank-v3.5 via OpenRouter."""
+    """Cross-encoder reranker: local fastembed by default, or cohere/rerank-5-fast via OpenRouter."""
     if os.environ.get("RERANK_BACKEND") == "openrouter" and os.environ.get("OPENROUTER_API_KEY"):
         def rerank_remote(query: str, texts: list[str]) -> list[float]:
-            res = _openrouter("rerank", {"model": "cohere/rerank-v3.5", "query": query, "documents": texts})
+            res = _openrouter("rerank", {"model": "cohere/rerank-5-fast", "query": query, "documents": texts})
             scores = [0.0] * len(texts)
             for r in res["results"]:
                 scores[r["index"]] = r["relevance_score"]

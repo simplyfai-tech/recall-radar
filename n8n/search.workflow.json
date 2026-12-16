@@ -156,7 +156,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: \"cohere/rerank-v3.5\", query: $json.query, documents: $json.documents, top_n: 5 }) }}",
+        "jsonBody": "={{ JSON.stringify({ model: \"cohere/rerank-5-fast\", query: $json.query, documents: $json.documents, top_n: 5 }) }}",
         "options": {
           "timeout": 30000
         }

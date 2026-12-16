@@ -84,7 +84,7 @@ const rerank = node({
       sendBody: true,
       contentType: 'json',
       specifyBody: 'json',
-      jsonBody: expr('{{ JSON.stringify({ model: "cohere/rerank-v3.5", query: $json.query, documents: $json.documents, top_n: 5 }) }}'),
+      jsonBody: expr('{{ JSON.stringify({ model: "cohere/rerank-5-fast", query: $json.query, documents: $json.documents, top_n: 5 }) }}'),
       options: { timeout: 30000 }
     },
     credentials: { openRouterApi: newCredential('OpenRouter') }

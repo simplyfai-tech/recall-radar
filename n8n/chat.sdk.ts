@@ -10,7 +10,7 @@ const chatIn = trigger({
 const model = languageModel({
   type: '@n8n/n8n-nodes-langchain.lmChatOpenRouter',
   version: 1,
-  config: { name: 'Claude via OpenRouter', parameters: { model: 'anthropic/claude-sonnet-4.6', options: { temperature: 0 } }, credentials: { openRouterApi: newCredential('OpenRouter') } }
+  config: { name: 'Claude via OpenRouter', parameters: { model: 'anthropic/claude-haiku-5.5', options: { temperature: 0 } }, credentials: { openRouterApi: newCredential('OpenRouter') } }
 });
 
 const mem = memory({

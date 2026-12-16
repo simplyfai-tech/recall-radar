@@ -71,7 +71,7 @@ Two implementations of the same design:
 | Keyword | BM25 | Postgres full text (`ts_rank_cd`) |
 | Dense | bge-small-en-v1.5 (local) | `openai/text-embedding-3-small` via OpenRouter |
 | Fusion | RRF | RRF inside `hybrid_search()` SQL function |
-| Rerank | bge-reranker-base (local) | `cohere/rerank-v3.5` via OpenRouter |
+| Rerank | bge-reranker-base (local) | `cohere/rerank-5-fast` via OpenRouter |
 
 The SQL path was tested end to end against pgvector in Docker with the local embeddings. `hybrid_search()` puts a relevant record in the top-20 rerank pool for **30 of 32** golden questions. The n8n Code nodes are tested against that same database (`tests/n8n_code_integration.js`), including a SQL-injection attempt through the query, domain and year inputs.
 
