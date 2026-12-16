@@ -8,6 +8,32 @@ Built with Python · Postgres + pgvector · n8n · OpenRouter (Claude, embedding
 
 ---
 
+## In plain English
+
+Governments publish thousands of safety recall notices: cars (NHTSA) and medical devices that failed because of software (FDA). They are public, but hard to search unless you already know the exact words. Recall Radar lets you ask in normal language and answers only from those notices, naming each one it used.
+
+**Think of it like** a librarian who only answers from the books on the shelf, tells you which book and page, and says "not on the shelf" instead of guessing.
+
+**What happens when you ask**
+1. Your question is matched two ways: by keywords, and by meaning (so "fogged-up front glass" still finds "defroster").
+2. A second model re-checks the best candidates and puts the most relevant first.
+3. In the deployed version, Claude writes the answer and cites the recall ID behind every claim.
+
+**Try it** (no API key; the first run downloads two small open-source models):
+
+```bash
+git clone https://github.com/simplyfai-tech/recall-radar && cd recall-radar
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m copilot.retrieval "software update turned off the windshield defroster"
+```
+
+**What we measured:** on 32 test questions with known answers, the right recall is in the top 5 for 94% of them (production models). The surprise: mixing keyword and meaning search *without* the re-check scored worse than meaning search alone.
+
+**Words we use**
+- **RAG:** retrieval-augmented generation. Find the relevant documents first, then let the AI answer only from them.
+- **Reranker:** the second model that re-orders the top results.
+- **Golden set:** test questions whose right answers are known in advance.
+
 ## Why
 
 Good validation engineers read field failures before writing tests: what broke in the field is what the test plan missed. That knowledge sits in thousands of recall notices that nobody reads end to end. This copilot makes it searchable in plain language across two safety-critical domains:
