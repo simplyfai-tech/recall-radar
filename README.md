@@ -2,7 +2,7 @@
 
 **A RAG copilot over 1,632 real safety recalls (US vehicles and software-caused medical-device failures) that cites every claim, says "not found" instead of guessing, and turns failure modes into test scenarios. Every retrieval design decision is backed by a golden eval set that runs in CI.**
 
-Built with Python · Postgres + pgvector · n8n · OpenRouter (Claude, embeddings, Cohere Rerank) · fastembed · GitHub Actions
+Built with Python · Postgres + pgvector · n8n · OpenRouter (Claude, embeddings, Cohere Rerank) · fastembed · Langfuse · GitHub Actions
 
 ![eval](https://github.com/simplyfai-tech/failure-knowledge-copilot/actions/workflows/eval.yml/badge.svg)
 
@@ -94,6 +94,18 @@ The SQL path was tested end to end against pgvector in Docker with the local emb
 | `hard_paraphrase` | 12 | Same recalls, deliberately different vocabulary |
 | `lookup` / `filtered` | 3 | Exact terms; domain filter |
 | `no_answer` | 3 | Nothing relevant exists: used to calibrate the "not found" threshold |
+
+## Observability (Langfuse)
+
+Every model call goes through OpenRouter. With [OpenRouter Broadcast](https://openrouter.ai/docs/guides/features/broadcast) connected to [Langfuse](https://langfuse.com), calls are traced with no tracing SDK in the code: each request carries `session_id`, `user` and a `trace` object, and OpenRouter forwards them. Traces hold full prompts and outputs; everything sent here is public or fictional data.
+
+| Langfuse | Here |
+|---|---|
+| Session | one eval run, `copilot-eval-<mode>-<timestamp>`, or one corpus ingest, `copilot-ingest-<timestamp>` |
+| Trace | one golden question, e.g. `copilot eval hybrid_rerank H06` (metadata: question type) |
+| Generation | the calls that answer it: `embeddings` for the query, `rerank` for the candidate pool |
+
+The two production misses (H06, H12) can be opened as single traces to see what the reranker put first. The n8n chat agent uses the same OpenRouter key, so its Claude calls appear in Langfuse too. Implementation: `set_trace()` in [`copilot/embed.py`](copilot/embed.py), with a unit test.
 
 ## Run it
 

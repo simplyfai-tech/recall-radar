@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
 from pathlib import Path
 
-from copilot.embed import load_retriever
+from copilot.embed import load_retriever, set_trace
 
 HERE = Path(__file__).parent
 
@@ -24,7 +25,10 @@ def evaluate(mode: str | None = None) -> dict:
     golden = [json.loads(line) for line in open(HERE / "golden_set.jsonl")]
     rows, h1, h5, mrr, rec5 = [], 0, 0, 0.0, 0.0
     answerable = [g for g in golden if g["relevant_ids"]]
+    session = f"copilot-eval-{mode}-{time.strftime('%Y%m%d-%H%M%S')}"
     for g in golden:
+        set_trace(session, trace_id=f"{session}-{g['id']}", trace_name=f"copilot eval {mode} {g['id']}",
+                  question_type=g["type"])
         hits = retriever.search(g["question"], g["filters"], k=10, mode=mode)
         ids = [h["id"] for h in hits]
         rel = set(g["relevant_ids"])
@@ -38,6 +42,7 @@ def evaluate(mode: str | None = None) -> dict:
         else:
             row["top_score"] = hits[0]["score"] if hits else 0
         rows.append(row)
+    set_trace(None)
     n = len(answerable)
     by_type = {}
     for t in sorted({g["type"] for g in answerable}):

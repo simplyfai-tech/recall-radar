@@ -31,7 +31,20 @@ def backend() -> str:
     return os.environ.get("EMBED_BACKEND", "local")
 
 
+# Observability: OpenRouter Broadcast forwards `session_id`, `user` and `trace` to Langfuse (or any connected tool).
+# set_trace() is called by the eval (one session per eval run, one trace per question) and by build_cache.
+TRACE: dict = {}
+
+
+def set_trace(session_id: str | None = None, **trace) -> None:
+    TRACE.clear()
+    if session_id:
+        TRACE.update(session_id=session_id, user="portfolio-evals", trace={"environment": "eval", **trace})
+
+
 def _openrouter(endpoint: str, body: dict) -> dict:
+    if TRACE:
+        body = {**body, **TRACE, "trace": {**TRACE["trace"], "generation_name": endpoint, "model": body.get("model")}}
     req = urllib.request.Request(
         f"{OPENROUTER}/{endpoint}",
         data=json.dumps(body).encode(),
@@ -70,6 +83,10 @@ def build_cache(b: str | None = None) -> None:
     b = b or backend()
     docs = load_corpus()
     vecs = []
+    if b == "openrouter":
+        import time
+        sid = f"copilot-ingest-{time.strftime('%Y%m%d-%H%M%S')}"
+        set_trace(sid, trace_id=sid, trace_name="copilot ingest: embed corpus")
     for i in range(0, len(docs), 64):
         vecs += _embed([(d.title + "\n" + d.text)[:4000] for d in docs[i:i + 64]], b)
         print(f"[{b}] embedded {min(i + 64, len(docs))}/{len(docs)}")
