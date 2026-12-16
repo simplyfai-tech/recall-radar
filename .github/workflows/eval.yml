@@ -1,0 +1,35 @@
+name: retrieval-eval
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    env:
+      FASTEMBED_CACHE_PATH: /home/runner/.cache/fastembed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Cache embedding + reranker models
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.cache/fastembed
+          key: fastembed-bge-small-bge-reranker-base-v1
+      - name: Unit tests
+        run: python -m unittest discover tests -v
+      - name: Eval gate (BM25 baseline)
+        run: python -m evals.run_eval --mode bm25 --gate
+      - name: Eval gate (hybrid + rerank, production mode)
+        run: python -m evals.run_eval --mode hybrid_rerank --gate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: evals/results/

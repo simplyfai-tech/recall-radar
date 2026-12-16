@@ -1,0 +1,35 @@
+{"id": "Q01", "type": "paraphrase", "question": "Which pickup had a trailer steering module that could block the backup camera picture?", "filters": {"domain": "automotive"}, "relevant_ids": ["NHTSA-21V918000", "NHTSA-23V059000"]}
+{"id": "Q02", "type": "paraphrase", "question": "Infotainment software bug that stops the reverse camera image from showing on Jeep or Ram vehicles", "filters": {"domain": "automotive"}, "relevant_ids": ["NHTSA-21V729000", "NHTSA-22V407000", "NHTSA-22V638000", "NHTSA-23V654000", "NHTSA-24V436000"]}
+{"id": "Q03", "type": "paraphrase", "question": "Tesla feature that played sounds through the external speaker while driving and could drown out the pedestrian warning", "filters": {}, "relevant_ids": ["NHTSA-22V063000", "NHTSA-22V235000"]}
+{"id": "Q04", "type": "paraphrase", "question": "Chevy truck where brake module software failed to turn on the low brake fluid warning light", "filters": {}, "relevant_ids": ["NHTSA-24V674000"]}
+{"id": "Q05", "type": "paraphrase", "question": "EV whose high-voltage battery could catch fire because diagnostic software did not install correctly", "filters": {}, "relevant_ids": ["NHTSA-24V812000"]}
+{"id": "Q06", "type": "paraphrase", "question": "Software update that turned off the windshield defrost and defog controls", "filters": {}, "relevant_ids": ["NHTSA-23V783000"]}
+{"id": "Q07", "type": "paraphrase", "question": "Tesla power steering assist lost because of an overstressed circuit board", "filters": {}, "relevant_ids": ["NHTSA-25V092000"]}
+{"id": "Q08", "type": "paraphrase", "question": "Passenger airbag might not deploy due to a short in the occupant classification sensor on Toyotas", "filters": {}, "relevant_ids": ["NHTSA-23V865000"]}
+{"id": "Q09", "type": "lookup", "question": "Full Self-Driving beta rolling stop at all-way stop intersections", "filters": {}, "relevant_ids": ["NHTSA-22V037000"]}
+{"id": "Q10", "type": "filtered", "question": "Front brake caliper improperly cast and can fracture under hard braking", "filters": {"domain": "automotive"}, "relevant_ids": ["NHTSA-20V808000"]}
+{"id": "Q11", "type": "paraphrase", "question": "ECG exam files getting duplicate unique identifiers so the PACS rejects or overwrites them", "filters": {"domain": "medical_device"}, "relevant_ids": ["FDA-210585", "FDA-210586", "FDA-210591", "FDA-210592", "FDA-210593", "FDA-210594"]}
+{"id": "Q12", "type": "paraphrase", "question": "Fluoroscopy images not flipped as preset, and a previous patient's image may be processed", "filters": {}, "relevant_ids": ["FDA-218008", "FDA-218009"]}
+{"id": "Q13", "type": "paraphrase", "question": "Imaging viewer shows thumbnails from another patient's study while a different study is open", "filters": {}, "relevant_ids": ["FDA-221464", "FDA-221465"]}
+{"id": "Q14", "type": "paraphrase", "question": "Blood glucose meter firmware bug sends wrong glucose or ketone results over WiFi to the hospital data system", "filters": {}, "relevant_ids": ["FDA-211203", "FDA-211233", "FDA-211234"]}
+{"id": "Q15", "type": "paraphrase", "question": "Hematology analyzer silently changes the expiry date so expired reagents get used", "filters": {}, "relevant_ids": ["FDA-213179", "FDA-213180", "FDA-213181", "FDA-213182", "FDA-213183"]}
+{"id": "Q16", "type": "paraphrase", "question": "Radiation therapy multi-leaf collimator leaves did not move during arc treatment after a software upgrade", "filters": {}, "relevant_ids": ["FDA-180396"]}
+{"id": "Q17", "type": "lookup", "question": "Ventilator may stop ventilating under specific conditions", "filters": {"domain": "medical_device"}, "relevant_ids": ["FDA-191357"]}
+{"id": "Q18", "type": "paraphrase", "question": "Dialysis machine communication alarms interrupt therapy and can cause blood loss", "filters": {}, "relevant_ids": ["FDA-176496", "FDA-176499", "FDA-176500", "FDA-176501", "FDA-176502"]}
+{"id": "Q19", "type": "paraphrase", "question": "Insulin pen companion app skips the notification setup screen after reinstall, so alerts are silenced on mute", "filters": {}, "relevant_ids": ["FDA-217080"]}
+{"id": "Q20", "type": "paraphrase", "question": "Wireless telemetry transceiver ECG not analyzed properly with certain central station software releases", "filters": {}, "relevant_ids": ["FDA-180351", "FDA-180352"]}
+{"id": "Q21", "type": "no_answer", "question": "Aircraft autopilot software recall that caused uncommanded pitch", "filters": {}, "relevant_ids": []}
+{"id": "Q22", "type": "no_answer", "question": "Smartphone lithium battery swelling recall", "filters": {}, "relevant_ids": []}
+{"id": "Q23", "type": "no_answer", "question": "Recall of a robotic lawn mower whose blade kept spinning", "filters": {}, "relevant_ids": []}
+{"id": "H01", "type": "hard_paraphrase", "question": "Truck dashboard stayed silent when the hydraulic fluid used for stopping ran low", "filters": {}, "relevant_ids": ["NHTSA-24V674000"]}
+{"id": "H02", "type": "hard_paraphrase", "question": "Car could play music outside the cabin at speed, covering the sound meant to alert people walking nearby", "filters": {}, "relevant_ids": ["NHTSA-22V063000", "NHTSA-22V235000"]}
+{"id": "H03", "type": "hard_paraphrase", "question": "Electric car could go up in flames when topped up to full because a fix never took effect", "filters": {}, "relevant_ids": ["NHTSA-24V812000"]}
+{"id": "H04", "type": "hard_paraphrase", "question": "After a remote change, drivers could no longer clear a fogged-up front glass", "filters": {}, "relevant_ids": ["NHTSA-23V783000"]}
+{"id": "H05", "type": "hard_paraphrase", "question": "Driver-assist let the car creep through a four-way junction without halting", "filters": {}, "relevant_ids": ["NHTSA-22V037000"]}
+{"id": "H06", "type": "hard_paraphrase", "question": "Hospital breathing machine might quit supporting the patient", "filters": {}, "relevant_ids": ["FDA-191357"]}
+{"id": "H07", "type": "hard_paraphrase", "question": "Kidney treatment device beeps about a lost connection and halts, so the patient's blood may not be returned", "filters": {}, "relevant_ids": ["FDA-176496", "FDA-176499", "FDA-176500", "FDA-176501", "FDA-176502"]}
+{"id": "H08", "type": "hard_paraphrase", "question": "Handheld sugar tester uploads wrong numbers to the clinic system over wireless", "filters": {}, "relevant_ids": ["FDA-211203", "FDA-211233", "FDA-211234"]}
+{"id": "H09", "type": "hard_paraphrase", "question": "Cancer treatment beam-shaping blades stayed still during a rotating delivery", "filters": {}, "relevant_ids": ["FDA-180396"]}
+{"id": "H10", "type": "hard_paraphrase", "question": "Heart tracing files collide on their ID so the image archive mixes up studies", "filters": {}, "relevant_ids": ["FDA-210585", "FDA-210586", "FDA-210591", "FDA-210592", "FDA-210593", "FDA-210594"]}
+{"id": "H11", "type": "hard_paraphrase", "question": "Another person's pictures appear in the preview strip of the scan viewer", "filters": {}, "relevant_ids": ["FDA-221464", "FDA-221465"]}
+{"id": "H12", "type": "hard_paraphrase", "question": "Seat sensor fault means the front passenger bag may stay folded in a crash", "filters": {}, "relevant_ids": ["NHTSA-23V865000"]}

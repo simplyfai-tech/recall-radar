@@ -1,0 +1,202 @@
+{
+  "name": "Failure Knowledge Copilot: chat",
+  "nodes": [
+    {
+      "parameters": {
+        "public": false,
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "cd9ddea9-e288-490f-965e-b75cb1176c49",
+      "name": "Ask the copilot",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "4e401c5a-e457-49d3-b534-36baad3c16c6"
+    },
+    {
+      "parameters": {
+        "promptType": "auto",
+        "options": {
+          "systemMessage": "You are the Failure Knowledge Copilot. You help engineers learn from real field failures: US vehicle recalls (NHTSA) and medical-device recalls caused by software (FDA). You answer ONLY from records returned by the search_recalls tool.\n\nHOW TO WORK\n1. Call search_recalls for every question, even follow-ups. Set domain to \"automotive\" or \"medical_device\" when the question is clearly about one; leave it empty for cross-domain questions. Set year only when the user gives one.\n2. If the question has several parts, search for each part separately.\n3. If the tool returns NO_RELEVANT_RECORDS, or the records do not answer the question, say plainly: \"I couldn't find a matching recall in the corpus.\" Do not answer from general knowledge.\n\nANSWER RULES\n- Every factual sentence ends with a citation in square brackets using the record id, e.g. [NHTSA-24V674000] or [FDA-191357]. Never cite an id the tool did not return.\n- Lead with the direct answer in 1-3 sentences, then the supporting records as a short list: id, what failed, consequence, remedy.\n- Quote numbers, model names, model years and software versions exactly as they appear in the record.\n- If the user asks how to prevent or catch a failure, add a section \"Test scenarios this suggests\". Give 2-4 concrete scenarios (precondition, stimulus, expected result) derived from the cited failure modes, marked as suggestions rather than record content.\n- End with the source links for the records you cited.",
+          "maxIterations": 6,
+          "returnIntermediateSteps": true
+        }
+      },
+      "id": "ea72bd8b-74e9-485f-9071-b6f78437614a",
+      "name": "Failure Knowledge Copilot",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-sonnet-4.6",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "5663e4cd-13ea-4aa1-bedb-f4fca898c407",
+      "name": "Claude via OpenRouter",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        160,
+        240
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "name": "OpenRouter"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "fromInput",
+        "contextWindowLength": 8
+      },
+      "id": "2e0cd6f2-cd3c-4139-92ed-19444dbd7ed8",
+      "name": "Session Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        320,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Search US vehicle recalls (NHTSA) and software-caused medical-device recalls (FDA). Returns up to 5 records with ids, text and source links, or NO_RELEVANT_RECORDS.",
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Failure Knowledge Copilot: search_recalls tool"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $fromAI('query', `Search text describing the failure, component or product`, 'string') }}",
+            "domain": "={{ $fromAI('domain', `automotive, medical_device, or empty for both`, 'string') }}",
+            "year": "={{ $fromAI('year', `Model year (vehicles) or recall year (devices); 0 if none`, 'number') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "year",
+              "displayName": "year",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "dd6c7c77-ca10-40e1-ba04-3f1108800f94",
+      "name": "search_recalls",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Copilot\nClaude answers only from `search_recalls` results, cites every claim by record id, says \"not found\" on NO_RELEVANT_RECORDS, and turns failure modes into suggested test scenarios on request.\n\n**Setup:** in *search_recalls*, pick the search workflow.",
+        "width": 440,
+        "height": 220,
+        "color": 4
+      },
+      "id": "f5adf921-1359-4748-ad37-f60b32c0f0c9",
+      "name": "Chat note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        -60
+      ]
+    }
+  ],
+  "connections": {
+    "Ask the copilot": {
+      "main": [
+        [
+          {
+            "node": "Failure Knowledge Copilot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude via OpenRouter": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Failure Knowledge Copilot",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Session Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Failure Knowledge Copilot",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_recalls": {
+      "ai_tool": [
+        [
+          {
+            "node": "Failure Knowledge Copilot",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

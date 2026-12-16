@@ -1,0 +1,152 @@
+# Failure Knowledge Copilot
+
+**A RAG copilot over 1,632 real safety recalls (US vehicles and software-caused medical-device failures) that cites every claim, says "not found" instead of guessing, and turns failure modes into test scenarios. Every retrieval design decision is backed by a golden eval set that runs in CI.**
+
+Built with Python · Postgres + pgvector · n8n · Claude · Cohere Rerank · fastembed · GitHub Actions
+
+![eval](https://github.com/simplyfai-tech/failure-knowledge-copilot/actions/workflows/eval.yml/badge.svg)
+
+---
+
+## Why
+
+Good validation engineers read field failures before writing tests: what broke in the field is what the test plan missed. That knowledge sits in thousands of recall notices that nobody reads end to end. This copilot makes it searchable in plain language across two safety-critical domains:
+
+- **Automotive:** 370 NHTSA recall campaigns for 20 popular US models, 2020–2024 (ADAS, brakes, airbags, EV batteries, over-the-air software).
+- **Medical devices:** 1,262 FDA device recalls since 2018 whose root cause is software (design, change control, deployment).
+
+Both sources are US-government public domain, pulled straight from the official APIs (`data/fetch.py`).
+
+## What it does
+
+- **Ask:** *"Which recalls happened because a software update disabled a safety function?"* You get a direct answer, then the supporting records, each cited as `[NHTSA-23V783000]` with its source link.
+- **Filter:** by domain (automotive / medical device) and year.
+- **Refuse:** if nothing relevant clears the reranker's relevance floor, the tool returns `NO_RELEVANT_RECORDS` and the agent says so.
+- **Turn failures into tests:** ask how to catch a failure mode, and you get 2–4 test scenarios (precondition → stimulus → expected result) derived from the cited recalls, labelled as suggestions.
+
+## Retrieval results (golden set, 32 answerable questions)
+
+| Mode | hit@1 | hit@5 | MRR@10 | recall@5 | Easy paraphrase hit@5 | **Hard paraphrase hit@5** |
+|---|---|---|---|---|---|---|
+| BM25 (keywords) | 0.56 | 0.69 | 0.61 | 0.63 | 1.00 | 0.17 |
+| Dense (bge-small) | 0.47 | 0.78 | 0.59 | 0.66 | 0.94 | 0.58 |
+| Hybrid (RRF) | 0.53 | 0.75 | 0.63 | 0.67 | 1.00 | 0.33 |
+| **Hybrid + cross-encoder rerank** | **0.72** | **0.88** | **0.79** | **0.82** | **1.00** | **0.67** |
+
+Reproduce: `python -m evals.run_eval --mode hybrid_rerank`. Per-question results: [`evals/results/`](evals/results/).
+
+### What the eval taught me
+
+1. **The first golden set was too easy.** My paraphrases reused the recalls' own words and BM25 scored 100%. A golden set the baseline aces can't measure improvement, so I added 12 *hard paraphrases* that describe the failure the way a user would ("hydraulic fluid used for stopping", "fogged-up front glass"). BM25 dropped to 17% on them: that gap is the real problem RAG has to solve.
+2. **Plain hybrid search made things worse.** Fusing BM25 with dense retrieval (RRF) scored *below* dense alone on hard questions (33% vs 58%), because confident-but-wrong keyword matches crowded out good semantic matches. The intuitive "hybrid is always better" didn't hold here.
+3. **The reranker is what makes hybrid work.** Taking the top 20 from *each* retriever separately (not from the fused list) and reranking with a cross-encoder lifted hard-question hit@5 to 67% and hit@1 from 0.56 to 0.72. Of two rerankers tested, bge-reranker-base beat ms-marco-MiniLM-L-12 (0.88 vs 0.81 hit@5).
+4. **Still missing (4 of 32):** questions where the user's words share no concepts with the record ("creep through a four-way junction" for a rolling stop). Next lever: LLM query rewriting, measured on the same set.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Ingest [n8n: ingest]
+    A[NHTSA + openFDA<br/>JSONL corpus] --> B[Embed in batches<br/>OpenAI text-embedding-3-small]
+    B --> C[(Postgres + pgvector<br/>recall_docs<br/>tsvector + HNSW)]
+  end
+  subgraph Tool [n8n: search_recalls tool]
+    Q[query + domain/year filters] --> E[Embed query]
+    E --> H["hybrid_search() in SQL<br/>full text + vector, RRF, top 20"]
+    C --- H
+    H --> RR[Cohere Rerank top 5]
+    RR --> F{relevance floor}
+    F -->|pass| CIT[Cited records + source links]
+    F -->|fail| NR[NO_RELEVANT_RECORDS]
+  end
+  subgraph Chat [n8n: copilot]
+    U[Engineer] --> AG[Claude agent<br/>cite-or-refuse rules<br/>test-scenario mode]
+    AG -->|tool call| Q
+    CIT --> AG
+    NR --> AG
+  end
+  subgraph Eval [Python: offline eval + CI gate]
+    G[Golden set<br/>32 answerable + 3 no-answer] --> P[BM25 / dense / hybrid / rerank]
+    P --> M[hit@k, MRR, recall@5<br/>GitHub Actions gate]
+  end
+```
+
+Two implementations of the same design:
+
+| | Python (`copilot/`) | n8n + Postgres (`n8n/`, `sql/`) |
+|---|---|---|
+| Purpose | Offline eval and CI, no API keys | Deployed copilot |
+| Keyword | BM25 | Postgres full text (`ts_rank_cd`) |
+| Dense | bge-small-en-v1.5 (local) | OpenAI text-embedding-3-small |
+| Fusion | RRF | RRF inside `hybrid_search()` SQL function |
+| Rerank | bge-reranker-base (local) | Cohere rerank-v3.5 |
+
+The SQL path was tested end to end against pgvector in Docker with the local embeddings. `hybrid_search()` puts a relevant record in the top-20 rerank pool for **30 of 32** golden questions. The n8n Code nodes are tested against that same database (`tests/n8n_code_integration.js`), including a SQL-injection attempt through the query, domain and year inputs.
+
+## Golden set
+
+[`evals/golden_set.jsonl`](evals/golden_set.jsonl): 35 questions, each with the full list of relevant record ids. Ids were found by distinctive phrases, then checked by hand, so multi-product recalls count every matching record.
+
+| Type | n | What it tests |
+|---|---|---|
+| `paraphrase` | 17 | Natural rewording of a specific recall |
+| `hard_paraphrase` | 12 | Same recalls, deliberately different vocabulary |
+| `lookup` / `filtered` | 3 | Exact terms; domain filter |
+| `no_answer` | 3 | Nothing relevant exists: used to calibrate the "not found" threshold |
+
+## Run it
+
+**Offline eval (no keys):**
+```bash
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m unittest discover tests
+.venv/bin/python -m evals.run_eval --mode hybrid_rerank --gate
+.venv/bin/python -m copilot.retrieval "software update turned off the windshield defroster"
+```
+```
+mode=hybrid_rerank
+5.1389  NHTSA-23V783000        NHTSA recall 23V783000: Visibility:Defroster/Defogger/Hvac System
+0.7206  NHTSA-24V111000        NHTSA recall 24V111000: Visibility:Defroster/Defogger/Hvac System
+...
+```
+
+**Deployed copilot (n8n):**
+1. Postgres with pgvector (Neon, Supabase or self-hosted): `psql "$DATABASE_URL" -v dim=1536 -f sql/schema.sql`
+2. In n8n, create credentials: Postgres, OpenAI, Cohere, OpenRouter.
+3. Import and run `n8n/ingest.workflow.json` (embeds and loads all 1,632 records, about $0.02 of OpenAI usage).
+4. Import `n8n/search.workflow.json`, then `n8n/chat.workflow.json`. In the chat workflow, point the *search_recalls* tool at the search workflow, then chat.
+
+**Test the SQL and n8n code locally:**
+```bash
+docker run -d --name fkc-pg -e POSTGRES_PASSWORD=pg -p 55432:5432 pgvector/pgvector:pg16
+psql postgresql://postgres:pg@localhost:55432/postgres -v dim=384 -f sql/schema.sql
+.venv/bin/python sql/load_local.py postgresql://postgres:pg@localhost:55432/postgres
+```
+
+**Refresh the corpus:** `python data/fetch.py` (stdlib only). Then rebuild embeddings (`python -m copilot.embed`) and re-run the eval: the gate tells you if retrieval regressed.
+
+## Repo map
+
+```
+data/fetch.py              NHTSA + openFDA download → data/corpus/*.jsonl
+copilot/retrieval.py       BM25, filters, RRF, rerank: the retrieval core
+copilot/embed.py           local (fastembed) / OpenAI embeddings + reranker, cached
+evals/                     golden set, eval runner, thresholds, results per mode
+sql/schema.sql             recall_docs table + hybrid_search() (full text + pgvector + RRF)
+n8n/                       ingest, search tool, chat agent (JSON + SDK source + code/*.js)
+tests/                     unit tests + n8n code integration test
+.github/workflows/eval.yml CI: unit tests + eval gates on every push
+```
+
+## What I'd do next
+
+- LLM query rewriting (HyDE / multi-query) for the 4 remaining misses, kept only if the golden set improves
+- Answer-level eval: citation faithfulness and "not found" accuracy with an LLM judge calibrated against hand labels
+- NHTSA complaints (consumer reports) as a third corpus, to find failure modes *before* they become recalls
+- Chunking for long FDA records, with a parent-document return
+
+## Author
+
+**Sasidhar Hari:** test and validation engineering leader moving agentic AI from proof of concept to production. Ten years building vehicle test benches and release gates at Ford, Scout Motors and GM, with a patent in ML-based CAN decoding; now applying the same rigor to AI systems. [LinkedIn](https://www.linkedin.com/in/sasidharhari)
+
+Data: NHTSA and U.S. FDA (public domain). Code: MIT.

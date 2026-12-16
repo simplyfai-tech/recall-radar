@@ -1,0 +1,226 @@
+{
+  "name": "Failure Knowledge Copilot: ingest",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "7113465b-c09b-4803-944b-ad9fc4620721",
+      "name": "Ingest corpus",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [\n  { json: { url: 'https://raw.githubusercontent.com/simplyfai-tech/failure-knowledge-copilot/main/data/corpus/nhtsa_recalls.jsonl' } },\n  { json: { url: 'https://raw.githubusercontent.com/simplyfai-tech/failure-knowledge-copilot/main/data/corpus/fda_software_recalls.jsonl' } },\n];"
+      },
+      "id": "6245cc20-a9f5-406f-9367-193d1a38e4ec",
+      "name": "Corpus files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "5a1f3645-8224-4f23-8500-d72e764bcb40",
+      "name": "Download JSONL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const BATCH = 50;\nconst docs = [];\nfor (const item of $input.all()) {\n  for (const line of String(item.json.data || '').split('\\n')) {\n    if (line.trim()) docs.push(JSON.parse(line));\n  }\n}\nconst out = [];\nfor (let i = 0; i < docs.length; i += BATCH) {\n  const batch = docs.slice(i, i + BATCH);\n  out.push({ json: { docs: batch, inputs: batch.map((d) => (d.title + '\\n' + d.text).slice(0, 8000)) } });\n}\nreturn out;"
+      },
+      "id": "ae12071e-b99a-407d-b2f0-ac65f257cfd1",
+      "name": "Parse JSONL into batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/embeddings",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: \"text-embedding-3-small\", input: $json.inputs }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "5d35c66a-5998-4ba7-a12d-f77204baf7cd",
+      "name": "Embed batch (OpenAI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const batches = $('Parse JSONL into batches').all();\nconst q = (s) => \"'\" + String(s).replace(/'/g, \"''\") + \"'\";\nreturn $input.all().map((res, i) => {\n  const docs = batches[i].json.docs;\n  const vecs = res.json.data.map((d) => d.embedding);\n  const values = docs.map((d, j) =>\n    '(' + [q(d.id), q(d.domain), q(d.title), q(d.text), q(d.source_url),\n      q(JSON.stringify(d.metadata)) + '::jsonb',\n      q('{' + (d.metadata.years || []).join(',') + '}') + '::int[]',\n      q('[' + vecs[j].join(',') + ']') + '::vector'].join(',') + ')');\n  return { json: { batch: i, count: docs.length,\n    sql: 'INSERT INTO recall_docs (id, domain, title, body, source_url, metadata, years, embedding) VALUES '\n      + values.join(',')\n      + ' ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, body = EXCLUDED.body, source_url = EXCLUDED.source_url,'\n      + ' metadata = EXCLUDED.metadata, years = EXCLUDED.years, embedding = EXCLUDED.embedding' } };\n});"
+      },
+      "id": "7098b214-85af-4511-b524-24938a1cf0ab",
+      "name": "Build upsert SQL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql }}",
+        "options": {}
+      },
+      "id": "1b19b118-dd79-4e83-aca0-bdd015a909e1",
+      "name": "Upsert into pgvector",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1320,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "Postgres (pgvector)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Ingest\nDownloads the two corpus files from the GitHub repo, embeds them in batches of 50 with OpenAI `text-embedding-3-small`, and upserts into `recall_docs`.\n\n**First:** run `sql/schema.sql` on your Postgres (Neon / Supabase / any pgvector). Re-runnable: upsert on id.",
+        "width": 720,
+        "height": 200,
+        "color": 5
+      },
+      "id": "30be84db-576d-4ee5-86de-edb5a834180b",
+      "name": "Ingest note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ]
+    }
+  ],
+  "connections": {
+    "Ingest corpus": {
+      "main": [
+        [
+          {
+            "node": "Corpus files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Corpus files": {
+      "main": [
+        [
+          {
+            "node": "Download JSONL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download JSONL": {
+      "main": [
+        [
+          {
+            "node": "Parse JSONL into batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSONL into batches": {
+      "main": [
+        [
+          {
+            "node": "Embed batch (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed batch (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Build upsert SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build upsert SQL": {
+      "main": [
+        [
+          {
+            "node": "Upsert into pgvector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

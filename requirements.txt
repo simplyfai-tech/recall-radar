@@ -1,0 +1,2 @@
+numpy>=1.26
+fastembed==0.10.0
