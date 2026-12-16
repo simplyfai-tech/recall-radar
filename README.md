@@ -46,18 +46,18 @@ Reproduce: `python -m evals.run_eval --mode hybrid_rerank`. Per-question results
 
 ```mermaid
 flowchart TB
-  U([Engineer asks a question]) --> AG[Claude agent<br/>cite-or-refuse rules · test-scenario mode]
-  AG -->|search_recalls tool| E[Embed query<br/>text-embedding-3-small]
+  U(["Engineer asks a question"]) --> AG["Claude agent<br/>cite-or-refuse rules · test-scenario mode"]
+  AG -->|search_recalls tool| E["Embed query<br/>text-embedding-3-small"]
   E --> H["hybrid_search() in Postgres<br/>full text + pgvector · RRF · top 20"]
-  DB[(recall_docs<br/>1,632 NHTSA + FDA recalls)] --> H
-  ING[n8n ingest<br/>NHTSA + openFDA JSONL] --> DB
-  H --> RR[Cohere Rerank v3.5 · top 5]
-  RR --> F{relevance<br/>floor}
-  F -->|pass| CIT[Cited records + source links]
-  F -->|fail| NR[NO_RELEVANT_RECORDS → "not found"]
-  CIT --> A2([Answer with citations])
+  DB[("recall_docs<br/>1,632 NHTSA + FDA recalls")] --> H
+  ING["n8n ingest<br/>NHTSA + openFDA JSONL"] --> DB
+  H --> RR["Cohere Rerank v3.5 · top 5"]
+  RR --> F{"relevance<br/>floor"}
+  F -->|pass| CIT["Cited records + source links"]
+  F -->|fail| NR["NO_RELEVANT_RECORDS → not found"]
+  CIT --> A2(["Answer with citations"])
   NR --> A2
-  GS[(Golden set · 35 questions)] --> EV[Python eval: BM25 / dense / hybrid / rerank<br/>CI gate on every push]
+  GS[("Golden set · 35 questions")] --> EV["Python eval: BM25 / dense / hybrid / rerank<br/>CI gate on every push"]
 ```
 
 All model calls (Claude, embeddings, rerank) go through **one OpenRouter key**.
