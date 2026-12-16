@@ -46,34 +46,21 @@ Reproduce: `python -m evals.run_eval --mode hybrid_rerank`. Per-question results
 
 ```mermaid
 flowchart TB
-  subgraph Ingest [n8n: ingest]
-    direction LR
-    A[NHTSA + openFDA<br/>JSONL corpus] --> B[Embed in batches<br/>openai/text-embedding-3-small<br/>via OpenRouter]
-    B --> C[(Postgres + pgvector<br/>recall_docs<br/>tsvector + HNSW)]
-  end
-  subgraph Tool [n8n: search_recalls tool]
-    direction LR
-    Q[query + domain/year filters] --> E[Embed query]
-    E --> H["hybrid_search() in SQL<br/>full text + vector, RRF, top 20"]
-    C --- H
-    H --> RR[Cohere Rerank v3.5<br/>via OpenRouter, top 5]
-    RR --> F{relevance floor}
-    F -->|pass| CIT[Cited records + source links]
-    F -->|fail| NR[NO_RELEVANT_RECORDS]
-  end
-  subgraph Chat [n8n: copilot]
-    direction LR
-    U[Engineer] --> AG[Claude via OpenRouter<br/>cite-or-refuse rules<br/>test-scenario mode]
-    AG -->|tool call| Q
-    CIT --> AG
-    NR --> AG
-  end
-  subgraph Eval [Python: offline eval + CI gate]
-    direction LR
-    G[Golden set<br/>32 answerable + 3 no-answer] --> P[BM25 / dense / hybrid / rerank]
-    P --> M[hit@k, MRR, recall@5<br/>GitHub Actions gate]
-  end
+  U([Engineer asks a question]) --> AG[Claude agent<br/>cite-or-refuse rules · test-scenario mode]
+  AG -->|search_recalls tool| E[Embed query<br/>text-embedding-3-small]
+  E --> H["hybrid_search() in Postgres<br/>full text + pgvector · RRF · top 20"]
+  DB[(recall_docs<br/>1,632 NHTSA + FDA recalls)] --> H
+  ING[n8n ingest<br/>NHTSA + openFDA JSONL] --> DB
+  H --> RR[Cohere Rerank v3.5 · top 5]
+  RR --> F{relevance<br/>floor}
+  F -->|pass| CIT[Cited records + source links]
+  F -->|fail| NR[NO_RELEVANT_RECORDS → "not found"]
+  CIT --> A2([Answer with citations])
+  NR --> A2
+  GS[(Golden set · 35 questions)] --> EV[Python eval: BM25 / dense / hybrid / rerank<br/>CI gate on every push]
 ```
+
+All model calls (Claude, embeddings, rerank) go through **one OpenRouter key**.
 
 Two implementations of the same design:
 
