@@ -45,12 +45,14 @@ Reproduce: `python -m evals.run_eval --mode hybrid_rerank`. Per-question results
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Ingest [n8n: ingest]
+    direction LR
     A[NHTSA + openFDA<br/>JSONL corpus] --> B[Embed in batches<br/>openai/text-embedding-3-small<br/>via OpenRouter]
     B --> C[(Postgres + pgvector<br/>recall_docs<br/>tsvector + HNSW)]
   end
   subgraph Tool [n8n: search_recalls tool]
+    direction LR
     Q[query + domain/year filters] --> E[Embed query]
     E --> H["hybrid_search() in SQL<br/>full text + vector, RRF, top 20"]
     C --- H
@@ -60,12 +62,14 @@ flowchart LR
     F -->|fail| NR[NO_RELEVANT_RECORDS]
   end
   subgraph Chat [n8n: copilot]
+    direction LR
     U[Engineer] --> AG[Claude via OpenRouter<br/>cite-or-refuse rules<br/>test-scenario mode]
     AG -->|tool call| Q
     CIT --> AG
     NR --> AG
   end
   subgraph Eval [Python: offline eval + CI gate]
+    direction LR
     G[Golden set<br/>32 answerable + 3 no-answer] --> P[BM25 / dense / hybrid / rerank]
     P --> M[hit@k, MRR, recall@5<br/>GitHub Actions gate]
   end
