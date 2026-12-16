@@ -1,0 +1,393 @@
+{
+  "mode": "dense",
+  "by_type": {
+    "filtered": {
+      "n": 1,
+      "hit@5": 1.0,
+      "mrr@10": 1.0
+    },
+    "hard_paraphrase": {
+      "n": 12,
+      "hit@5": 0.833,
+      "mrr@10": 0.679
+    },
+    "lookup": {
+      "n": 2,
+      "hit@5": 0.5,
+      "mrr@10": 0.571
+    },
+    "paraphrase": {
+      "n": 17,
+      "hit@5": 0.941,
+      "mrr@10": 0.824
+    }
+  },
+  "n_answerable": 32,
+  "hit@1": 0.656,
+  "hit@5": 0.875,
+  "mrr@10": 0.759,
+  "recall@5": 0.806,
+  "misses": [
+    "Q17",
+    "Q20",
+    "H06",
+    "H09"
+  ],
+  "rows": [
+    {
+      "id": "Q01",
+      "type": "paraphrase",
+      "top": [
+        "NHTSA-21V918000",
+        "NHTSA-21V438000",
+        "NHTSA-23V059000"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "Q02",
+      "type": "paraphrase",
+      "top": [
+        "NHTSA-20V191000",
+        "NHTSA-22V638000",
+        "NHTSA-24V436000"
+      ],
+      "first_relevant_rank": 2
+    },
+    {
+      "id": "Q03",
+      "type": "paraphrase",
+      "top": [
+        "NHTSA-24V153000",
+        "NHTSA-22V235000",
+        "NHTSA-22V063000"
+      ],
+      "first_relevant_rank": 2
+    },
+    {
+      "id": "Q04",
+      "type": "paraphrase",
+      "top": [
+        "NHTSA-24V674000",
+        "NHTSA-22V463000",
+        "NHTSA-26V756000"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "Q05",
+      "type": "paraphrase",
+      "top": [
+        "NHTSA-24V812000",
+        "NHTSA-23V040000",
+        "NHTSA-24V481000"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "Q06",
+      "type": "paraphrase",
+      "top": [
+        "NHTSA-23V783000",
+        "NHTSA-22V050000",
+        "NHTSA-24V111000"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "Q07",
+      "type": "paraphrase",
+      "top": [
+        "NHTSA-25V092000",
+        "NHTSA-23V838000",
+        "NHTSA-24V412000"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "Q08",
+      "type": "paraphrase",
+      "top": [
+        "NHTSA-23V865000",
+        "NHTSA-22V519000",
+        "NHTSA-24V227000"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "Q09",
+      "type": "lookup",
+      "top": [
+        "NHTSA-22V037000",
+        "NHTSA-23V085000",
+        "NHTSA-23V838000"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "Q10",
+      "type": "filtered",
+      "top": [
+        "NHTSA-20V808000",
+        "NHTSA-20V116000",
+        "NHTSA-21V387000"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "Q11",
+      "type": "paraphrase",
+      "top": [
+        "FDA-210591",
+        "FDA-210586",
+        "FDA-210594"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "Q12",
+      "type": "paraphrase",
+      "top": [
+        "FDA-218009",
+        "FDA-218008",
+        "FDA-169129"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "Q13",
+      "type": "paraphrase",
+      "top": [
+        "FDA-221465",
+        "FDA-221464",
+        "FDA-170550"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "Q14",
+      "type": "paraphrase",
+      "top": [
+        "FDA-211203",
+        "FDA-211234",
+        "FDA-211233"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "Q15",
+      "type": "paraphrase",
+      "top": [
+        "FDA-212289",
+        "FDA-211816",
+        "FDA-213181"
+      ],
+      "first_relevant_rank": 3
+    },
+    {
+      "id": "Q16",
+      "type": "paraphrase",
+      "top": [
+        "FDA-180396",
+        "FDA-179082",
+        "FDA-178438"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "Q17",
+      "type": "lookup",
+      "top": [
+        "FDA-187116",
+        "FDA-187114",
+        "FDA-187115"
+      ],
+      "first_relevant_rank": 7
+    },
+    {
+      "id": "Q18",
+      "type": "paraphrase",
+      "top": [
+        "FDA-180486",
+        "FDA-176502",
+        "FDA-176500"
+      ],
+      "first_relevant_rank": 2
+    },
+    {
+      "id": "Q19",
+      "type": "paraphrase",
+      "top": [
+        "FDA-217080",
+        "FDA-197054",
+        "FDA-197345"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "Q20",
+      "type": "paraphrase",
+      "top": [
+        "FDA-178163",
+        "FDA-178165",
+        "FDA-220178"
+      ],
+      "first_relevant_rank": 6
+    },
+    {
+      "id": "Q21",
+      "type": "no_answer",
+      "top": [
+        "NHTSA-23V838000",
+        "FDA-221303",
+        "FDA-171315"
+      ],
+      "first_relevant_rank": null,
+      "top_score": 1.0
+    },
+    {
+      "id": "Q22",
+      "type": "no_answer",
+      "top": [
+        "FDA-195606",
+        "FDA-212384",
+        "NHTSA-26V432000"
+      ],
+      "first_relevant_rank": null,
+      "top_score": 1.0
+    },
+    {
+      "id": "Q23",
+      "type": "no_answer",
+      "top": [
+        "FDA-221303",
+        "FDA-180837",
+        "FDA-170821"
+      ],
+      "first_relevant_rank": null,
+      "top_score": 1.0
+    },
+    {
+      "id": "H01",
+      "type": "hard_paraphrase",
+      "top": [
+        "NHTSA-24V674000",
+        "NHTSA-21V533000",
+        "NHTSA-22V188000"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "H02",
+      "type": "hard_paraphrase",
+      "top": [
+        "NHTSA-22V235000",
+        "NHTSA-22V063000",
+        "NHTSA-24V153000"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "H03",
+      "type": "hard_paraphrase",
+      "top": [
+        "NHTSA-24V812000",
+        "NHTSA-21V650000",
+        "NHTSA-24V481000"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "H04",
+      "type": "hard_paraphrase",
+      "top": [
+        "NHTSA-23V783000",
+        "NHTSA-24V111000",
+        "NHTSA-21V871000"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "H05",
+      "type": "hard_paraphrase",
+      "top": [
+        "NHTSA-23V085000",
+        "NHTSA-22V037000",
+        "NHTSA-23V838000"
+      ],
+      "first_relevant_rank": 2
+    },
+    {
+      "id": "H06",
+      "type": "hard_paraphrase",
+      "top": [
+        "FDA-167708",
+        "FDA-167710",
+        "FDA-187115"
+      ],
+      "first_relevant_rank": null
+    },
+    {
+      "id": "H07",
+      "type": "hard_paraphrase",
+      "top": [
+        "FDA-180487",
+        "FDA-180486",
+        "FDA-176500"
+      ],
+      "first_relevant_rank": 3
+    },
+    {
+      "id": "H08",
+      "type": "hard_paraphrase",
+      "top": [
+        "FDA-211203",
+        "FDA-216042",
+        "FDA-211233"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "H09",
+      "type": "hard_paraphrase",
+      "top": [
+        "FDA-187011",
+        "FDA-167222",
+        "FDA-184992"
+      ],
+      "first_relevant_rank": 9
+    },
+    {
+      "id": "H10",
+      "type": "hard_paraphrase",
+      "top": [
+        "FDA-210586",
+        "FDA-212602",
+        "FDA-210592"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "H11",
+      "type": "hard_paraphrase",
+      "top": [
+        "FDA-221464",
+        "FDA-210151",
+        "FDA-221465"
+      ],
+      "first_relevant_rank": 1
+    },
+    {
+      "id": "H12",
+      "type": "hard_paraphrase",
+      "top": [
+        "NHTSA-24V064000",
+        "NHTSA-22V858000",
+        "NHTSA-24V227000"
+      ],
+      "first_relevant_rank": 5
+    }
+  ],
+  "embed_model": "openai/text-embedding-3-small",
+  "rerank_model": null
+}

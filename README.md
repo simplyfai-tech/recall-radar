@@ -31,16 +31,25 @@ Both sources are US-government public domain, pulled straight from the official 
 | BM25 (keywords) | 0.56 | 0.69 | 0.61 | 0.63 | 1.00 | 0.17 |
 | Dense (bge-small) | 0.47 | 0.78 | 0.59 | 0.66 | 0.94 | 0.58 |
 | Hybrid (RRF) | 0.53 | 0.75 | 0.63 | 0.67 | 1.00 | 0.33 |
-| **Hybrid + cross-encoder rerank** | **0.72** | **0.88** | **0.79** | **0.82** | **1.00** | **0.67** |
+| **Hybrid + cross-encoder rerank (bge)** | **0.72** | **0.88** | **0.79** | **0.82** | **1.00** | **0.67** |
 
-Reproduce: `python -m evals.run_eval --mode hybrid_rerank`. Per-question results: [`evals/results/`](evals/results/).
+**Production models** (the ones the n8n copilot calls, via OpenRouter):
+
+| Mode | hit@1 | hit@5 | MRR@10 | recall@5 | Easy paraphrase hit@5 | **Hard paraphrase hit@5** |
+|---|---|---|---|---|---|---|
+| Dense (text-embedding-3-small) | 0.66 | 0.88 | 0.76 | 0.81 | 0.94 | 0.83 |
+| Hybrid (RRF) | 0.59 | 0.81 | 0.69 | 0.77 | 1.00 | 0.50 |
+| **Hybrid + Cohere Rerank 5 Fast** | **0.91** | **0.94** | **0.92** | **0.93** | **1.00** | **0.83** |
+
+The first table uses local CPU models (what CI runs, no key); the second uses the production models. Reproduce: `python -m evals.run_eval --mode hybrid_rerank`; production models as in [Run it](#run-it). Per-question results: [`evals/results/`](evals/results/).
 
 ### What the eval taught me
 
 1. **The first golden set was too easy.** My paraphrases reused the recalls' own words and BM25 scored 100%. A golden set the baseline aces can't measure improvement, so I added 12 *hard paraphrases* that describe the failure the way a user would ("hydraulic fluid used for stopping", "fogged-up front glass"). BM25 dropped to 17% on them: that gap is the real problem RAG has to solve.
 2. **Plain hybrid search made things worse.** Fusing BM25 with dense retrieval (RRF) scored *below* dense alone on hard questions (33% vs 58%), because confident-but-wrong keyword matches crowded out good semantic matches. The intuitive "hybrid is always better" didn't hold here.
 3. **The reranker is what makes hybrid work.** Taking the top 20 from *each* retriever separately (not from the fused list) and reranking with a cross-encoder lifted hard-question hit@5 to 67% and hit@1 from 0.56 to 0.72. Of two rerankers tested, bge-reranker-base beat ms-marco-MiniLM-L-12 (0.88 vs 0.81 hit@5).
-4. **Known limit (4 of 32):** questions whose wording shares no concepts with the record ("creep through a four-way junction" for a rolling stop). The golden set keeps them in, so any change to retrieval is measured against them.
+4. **The same pattern holds on the production models.** Hybrid without reranking again scored below dense alone on hard questions (50% vs 83%), and the reranker again recovered it: 0.94 hit@5 and 0.91 hit@1 overall. The lesson transferred across model families, which is the point of keeping the golden set fixed.
+5. **Known limit (4 of 32 local, 2 of 32 production):** questions whose wording shares almost no concepts with the record: "creep through a four-way junction" for a rolling stop (local models), "hospital breathing machine might quit" for a ventilator recall (both). The golden set keeps them in, so any change to retrieval is measured against them.
 
 ## Architecture
 
@@ -134,7 +143,7 @@ tests/                     unit tests + n8n code integration test
 
 ## Roadmap
 
-- LLM query rewriting (HyDE / multi-query) for the 4 remaining misses, kept only if the golden set improves
+- LLM query rewriting (HyDE / multi-query) for the remaining misses, kept only if the golden set improves
 - Answer-level eval: citation faithfulness and "not found" accuracy with an LLM judge calibrated against hand labels
 - NHTSA complaints (consumer reports) as a third corpus, to find failure modes *before* they become recalls
 - Chunking for long FDA records, with a parent-document return
