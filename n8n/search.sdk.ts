@@ -112,7 +112,7 @@ const note = sticky(
   { color: 4 }
 );
 
-export default workflow('fkc-search', 'Failure Knowledge Copilot: search_recalls tool')
+export default workflow('fkc-search', 'Recall Radar: search_recalls tool')
   .add(request).to(embedQuery).to(buildSql).to(runSql).to(prep)
   .to(hasCandidates.onTrue(rerank.to(format)).onFalse(empty))
   .add(note);

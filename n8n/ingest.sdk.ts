@@ -5,7 +5,7 @@ const start = trigger({ type: 'n8n-nodes-base.manualTrigger', version: 1, config
 const files = node({
   type: 'n8n-nodes-base.code',
   version: 2,
-  config: { name: 'Corpus files', parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: "return [\n  { json: { url: 'https://raw.githubusercontent.com/simplyfai-tech/failure-knowledge-copilot/main/data/corpus/nhtsa_recalls.jsonl' } },\n  { json: { url: 'https://raw.githubusercontent.com/simplyfai-tech/failure-knowledge-copilot/main/data/corpus/fda_software_recalls.jsonl' } },\n];" } },
+  config: { name: 'Corpus files', parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: "return [\n  { json: { url: 'https://raw.githubusercontent.com/simplyfai-tech/recall-radar/main/data/corpus/nhtsa_recalls.jsonl' } },\n  { json: { url: 'https://raw.githubusercontent.com/simplyfai-tech/recall-radar/main/data/corpus/fda_software_recalls.jsonl' } },\n];" } },
   output: [{ url: 'https://raw.githubusercontent.com/.../nhtsa_recalls.jsonl' }]
 });
 
@@ -71,6 +71,6 @@ const note = sticky(
   { color: 5 }
 );
 
-export default workflow('fkc-ingest', 'Failure Knowledge Copilot: ingest')
+export default workflow('fkc-ingest', 'Recall Radar: ingest')
   .add(start).to(files).to(download).to(parse).to(embed).to(upsert).to(write)
   .add(note);

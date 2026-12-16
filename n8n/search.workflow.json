@@ -1,5 +1,5 @@
 {
-  "name": "Failure Knowledge Copilot: search_recalls tool",
+  "name": "Recall Radar: search_recalls tool",
   "nodes": [
     {
       "parameters": {

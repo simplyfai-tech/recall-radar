@@ -1,10 +1,10 @@
-# Failure Knowledge Copilot
+# Recall Radar
 
 **A RAG copilot over 1,632 real safety recalls (US vehicles and software-caused medical-device failures) that cites every claim, says "not found" instead of guessing, and turns failure modes into test scenarios. Every retrieval design decision is backed by a golden eval set that runs in CI.**
 
 Built with Python · Postgres + pgvector · n8n · OpenRouter (Claude, embeddings, Cohere Rerank) · fastembed · Langfuse · GitHub Actions
 
-![eval](https://github.com/simplyfai-tech/failure-knowledge-copilot/actions/workflows/eval.yml/badge.svg)
+![eval](https://github.com/simplyfai-tech/recall-radar/actions/workflows/eval.yml/badge.svg)
 
 ---
 
@@ -12,7 +12,7 @@ Built with Python · Postgres + pgvector · n8n · OpenRouter (Claude, embedding
 
 Good validation engineers read field failures before writing tests: what broke in the field is what the test plan missed. That knowledge sits in thousands of recall notices that nobody reads end to end. This copilot makes it searchable in plain language across two safety-critical domains:
 
-- **Automotive:** 370 NHTSA recall campaigns for 20 popular US models, 2020–2024 (ADAS, brakes, airbags, EV batteries, over-the-air software).
+- **Automotive:** 370 NHTSA recall campaigns for 20 popular US models, 2020 to 2024 (ADAS, brakes, airbags, EV batteries, over-the-air software).
 - **Medical devices:** 1,262 FDA device recalls since 2018 whose root cause is software (design, change control, deployment).
 
 Both sources are US-government public domain, pulled straight from the official APIs (`data/fetch.py`).
@@ -22,7 +22,7 @@ Both sources are US-government public domain, pulled straight from the official 
 - **Ask:** *"Which recalls happened because a software update disabled a safety function?"* You get a direct answer, then the supporting records, each cited as `[NHTSA-23V783000]` with its source link.
 - **Filter:** by domain (automotive / medical device) and year.
 - **Refuse:** if nothing relevant clears the reranker's relevance floor, the tool returns `NO_RELEVANT_RECORDS` and the agent says so.
-- **Turn failures into tests:** ask how to catch a failure mode, and you get 2–4 test scenarios (precondition → stimulus → expected result) derived from the cited recalls, labelled as suggestions.
+- **Turn failures into tests:** ask how to catch a failure mode, and you get 2 to 4 test scenarios (precondition → stimulus → expected result) derived from the cited recalls, labelled as suggestions.
 
 ## Retrieval results (golden set, 32 answerable questions)
 
@@ -165,3 +165,7 @@ tests/                     unit tests + n8n code integration test
 **Sasidhar Hari:** test and validation engineering leader moving agentic AI from proof of concept to production. Ten years building vehicle test benches and release gates at Ford, Scout Motors and GM, with a patent in ML-based CAN decoding; now applying the same rigor to AI systems. [LinkedIn](https://www.linkedin.com/in/sasidharhari)
 
 Data: NHTSA and U.S. FDA (public domain). Code: MIT.
+
+## Legal
+
+Recall data comes from NHTSA (api.nhtsa.gov) and the U.S. FDA (openFDA, api.fda.gov), which are U.S. government works in the public domain. This project is not affiliated with or endorsed by NHTSA or FDA. It is a retrieval demo, not safety or medical advice: always check the official recall notice. Embedding and reranking models (BAAI bge, MIT) are downloaded at run time; other names are trademarks of their owners.

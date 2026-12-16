@@ -1,5 +1,5 @@
 {
-  "name": "Failure Knowledge Copilot: ingest",
+  "name": "Recall Radar: ingest",
   "nodes": [
     {
       "parameters": {},
@@ -16,7 +16,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return [\n  { json: { url: 'https://raw.githubusercontent.com/simplyfai-tech/failure-knowledge-copilot/main/data/corpus/nhtsa_recalls.jsonl' } },\n  { json: { url: 'https://raw.githubusercontent.com/simplyfai-tech/failure-knowledge-copilot/main/data/corpus/fda_software_recalls.jsonl' } },\n];"
+        "jsCode": "return [\n  { json: { url: 'https://raw.githubusercontent.com/simplyfai-tech/recall-radar/main/data/corpus/nhtsa_recalls.jsonl' } },\n  { json: { url: 'https://raw.githubusercontent.com/simplyfai-tech/recall-radar/main/data/corpus/fda_software_recalls.jsonl' } },\n];"
       },
       "id": "6245cc20-a9f5-406f-9367-193d1a38e4ec",
       "name": "Corpus files",
