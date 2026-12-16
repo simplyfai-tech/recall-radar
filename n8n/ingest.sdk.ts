@@ -30,19 +30,19 @@ const embed = node({
   type: 'n8n-nodes-base.httpRequest',
   version: 4.5,
   config: {
-    name: 'Embed batch (OpenAI)',
+    name: 'Embed batch (OpenRouter)',
     parameters: {
       method: 'POST',
-      url: 'https://api.openai.com/v1/embeddings',
+      url: 'https://openrouter.ai/api/v1/embeddings',
       authentication: 'predefinedCredentialType',
-      nodeCredentialType: 'openAiApi',
+      nodeCredentialType: 'openRouterApi',
       sendBody: true,
       contentType: 'json',
       specifyBody: 'json',
-      jsonBody: expr('{{ JSON.stringify({ model: "text-embedding-3-small", input: $json.inputs }) }}'),
+      jsonBody: expr('{{ JSON.stringify({ model: "openai/text-embedding-3-small", input: $json.inputs }) }}'),
       options: { batching: { batch: { batchSize: 1, batchInterval: 300 } }, timeout: 60000 }
     },
-    credentials: { openAiApi: newCredential('OpenAI') }
+    credentials: { openRouterApi: newCredential('OpenRouter') }
   },
   output: [{ data: [{ index: 0, embedding: [0.01, 0.02] }] }]
 });
@@ -66,7 +66,7 @@ const write = node({
 });
 
 const note = sticky(
-  '## Ingest\nDownloads the two corpus files from the GitHub repo, embeds them in batches of 50 with OpenAI text-embedding-3-small, and upserts into `recall_docs` (run `sql/schema.sql` first). Re-runnable: upsert on id.',
+  '## Ingest\nDownloads the two corpus files from the GitHub repo, embeds them in batches of 50 with openai/text-embedding-3-small via OpenRouter, and upserts into `recall_docs` (run `sql/schema.sql` first). Re-runnable: upsert on id.',
   [files, download, parse, embed, upsert, write],
   { color: 5 }
 );

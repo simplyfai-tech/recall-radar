@@ -2,7 +2,7 @@
 
 **A RAG copilot over 1,632 real safety recalls (US vehicles and software-caused medical-device failures) that cites every claim, says "not found" instead of guessing, and turns failure modes into test scenarios. Every retrieval design decision is backed by a golden eval set that runs in CI.**
 
-Built with Python · Postgres + pgvector · n8n · Claude · Cohere Rerank · fastembed · GitHub Actions
+Built with Python · Postgres + pgvector · n8n · OpenRouter (Claude, embeddings, Cohere Rerank) · fastembed · GitHub Actions
 
 ![eval](https://github.com/simplyfai-tech/failure-knowledge-copilot/actions/workflows/eval.yml/badge.svg)
 
@@ -47,20 +47,20 @@ Reproduce: `python -m evals.run_eval --mode hybrid_rerank`. Per-question results
 ```mermaid
 flowchart LR
   subgraph Ingest [n8n: ingest]
-    A[NHTSA + openFDA<br/>JSONL corpus] --> B[Embed in batches<br/>OpenAI text-embedding-3-small]
+    A[NHTSA + openFDA<br/>JSONL corpus] --> B[Embed in batches<br/>openai/text-embedding-3-small<br/>via OpenRouter]
     B --> C[(Postgres + pgvector<br/>recall_docs<br/>tsvector + HNSW)]
   end
   subgraph Tool [n8n: search_recalls tool]
     Q[query + domain/year filters] --> E[Embed query]
     E --> H["hybrid_search() in SQL<br/>full text + vector, RRF, top 20"]
     C --- H
-    H --> RR[Cohere Rerank top 5]
+    H --> RR[Cohere Rerank v3.5<br/>via OpenRouter, top 5]
     RR --> F{relevance floor}
     F -->|pass| CIT[Cited records + source links]
     F -->|fail| NR[NO_RELEVANT_RECORDS]
   end
   subgraph Chat [n8n: copilot]
-    U[Engineer] --> AG[Claude agent<br/>cite-or-refuse rules<br/>test-scenario mode]
+    U[Engineer] --> AG[Claude via OpenRouter<br/>cite-or-refuse rules<br/>test-scenario mode]
     AG -->|tool call| Q
     CIT --> AG
     NR --> AG
@@ -76,10 +76,11 @@ Two implementations of the same design:
 | | Python (`copilot/`) | n8n + Postgres (`n8n/`, `sql/`) |
 |---|---|---|
 | Purpose | Offline eval and CI, no API keys | Deployed copilot |
+| API keys | none | **one OpenRouter key** (LLM, embeddings, rerank) + Postgres |
 | Keyword | BM25 | Postgres full text (`ts_rank_cd`) |
-| Dense | bge-small-en-v1.5 (local) | OpenAI text-embedding-3-small |
+| Dense | bge-small-en-v1.5 (local) | `openai/text-embedding-3-small` via OpenRouter |
 | Fusion | RRF | RRF inside `hybrid_search()` SQL function |
-| Rerank | bge-reranker-base (local) | Cohere rerank-v3.5 |
+| Rerank | bge-reranker-base (local) | `cohere/rerank-v3.5` via OpenRouter |
 
 The SQL path was tested end to end against pgvector in Docker with the local embeddings. `hybrid_search()` puts a relevant record in the top-20 rerank pool for **30 of 32** golden questions. The n8n Code nodes are tested against that same database (`tests/n8n_code_integration.js`), including a SQL-injection attempt through the query, domain and year inputs.
 
@@ -112,8 +113,8 @@ mode=hybrid_rerank
 
 **Deployed copilot (n8n):**
 1. Postgres with pgvector (Neon, Supabase or self-hosted): `psql "$DATABASE_URL" -v dim=1536 -f sql/schema.sql`
-2. In n8n, create credentials: Postgres, OpenAI, Cohere, OpenRouter.
-3. Import and run `n8n/ingest.workflow.json` (embeds and loads all 1,632 records, about $0.02 of OpenAI usage).
+2. In n8n, create two credentials: **Postgres** and **OpenRouter**. The one OpenRouter key covers Claude, the embeddings and the reranker.
+3. Import and run `n8n/ingest.workflow.json` (embeds and loads all 1,632 records, about $0.02 of OpenRouter usage).
 4. Import `n8n/search.workflow.json`, then `n8n/chat.workflow.json`. In the chat workflow, point the *search_recalls* tool at the search workflow, then chat.
 
 **Test the SQL and n8n code locally:**
@@ -123,6 +124,8 @@ psql postgresql://postgres:pg@localhost:55432/postgres -v dim=384 -f sql/schema.
 .venv/bin/python sql/load_local.py postgresql://postgres:pg@localhost:55432/postgres
 ```
 
+**Eval the production models (optional):** `export OPENROUTER_API_KEY=...`, then `EMBED_BACKEND=openrouter python -m copilot.embed` and `EMBED_BACKEND=openrouter RERANK_BACKEND=openrouter python -m evals.run_eval`. This scores the exact embedding and rerank models the n8n copilot uses against the same golden set.
+
 **Refresh the corpus:** `python data/fetch.py` (stdlib only). Then rebuild embeddings (`python -m copilot.embed`) and re-run the eval: the gate tells you if retrieval regressed.
 
 ## Repo map
@@ -130,7 +133,7 @@ psql postgresql://postgres:pg@localhost:55432/postgres -v dim=384 -f sql/schema.
 ```
 data/fetch.py              NHTSA + openFDA download → data/corpus/*.jsonl
 copilot/retrieval.py       BM25, filters, RRF, rerank: the retrieval core
-copilot/embed.py           local (fastembed) / OpenAI embeddings + reranker, cached
+copilot/embed.py           embeddings + reranker: local (fastembed) or OpenRouter, cached
 evals/                     golden set, eval runner, thresholds, results per mode
 sql/schema.sql             recall_docs table + hybrid_search() (full text + pgvector + RRF)
 n8n/                       ingest, search tool, chat agent (JSON + SDK source + code/*.js)

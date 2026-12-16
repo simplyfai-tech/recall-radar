@@ -67,13 +67,13 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.openai.com/v1/embeddings",
+        "url": "https://openrouter.ai/api/v1/embeddings",
         "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "openAiApi",
+        "nodeCredentialType": "openRouterApi",
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: \"text-embedding-3-small\", input: $json.inputs }) }}",
+        "jsonBody": "={{ JSON.stringify({ model: \"openai/text-embedding-3-small\", input: $json.inputs }) }}",
         "options": {
           "batching": {
             "batch": {
@@ -85,7 +85,7 @@
         }
       },
       "id": "5d35c66a-5998-4ba7-a12d-f77204baf7cd",
-      "name": "Embed batch (OpenAI)",
+      "name": "Embed batch (OpenRouter)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
@@ -93,8 +93,8 @@
         0
       ],
       "credentials": {
-        "openAiApi": {
-          "name": "OpenAI"
+        "openRouterApi": {
+          "name": "OpenRouter"
         }
       }
     },
@@ -135,7 +135,7 @@
     },
     {
       "parameters": {
-        "content": "## Ingest\nDownloads the two corpus files from the GitHub repo, embeds them in batches of 50 with OpenAI `text-embedding-3-small`, and upserts into `recall_docs`.\n\n**First:** run `sql/schema.sql` on your Postgres (Neon / Supabase / any pgvector). Re-runnable: upsert on id.",
+        "content": "## Ingest\nDownloads the two corpus files from the GitHub repo, embeds them in batches of 50 with `openai/text-embedding-3-small` via OpenRouter, and upserts into `recall_docs`.\n\n**First:** run `sql/schema.sql` on your Postgres (Neon / Supabase / any pgvector). Re-runnable: upsert on id.",
         "width": 720,
         "height": 200,
         "color": 5
@@ -188,14 +188,14 @@
       "main": [
         [
           {
-            "node": "Embed batch (OpenAI)",
+            "node": "Embed batch (OpenRouter)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Embed batch (OpenAI)": {
+    "Embed batch (OpenRouter)": {
       "main": [
         [
           {

@@ -33,13 +33,13 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.openai.com/v1/embeddings",
+        "url": "https://openrouter.ai/api/v1/embeddings",
         "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "openAiApi",
+        "nodeCredentialType": "openRouterApi",
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: \"text-embedding-3-small\", input: [$json.query] }) }}",
+        "jsonBody": "={{ JSON.stringify({ model: \"openai/text-embedding-3-small\", input: [$json.query] }) }}",
         "options": {
           "batching": {
             "batch": {
@@ -51,7 +51,7 @@
         }
       },
       "id": "af3cc468-44a3-40cd-971b-4d5592741127",
-      "name": "Embed query (OpenAI)",
+      "name": "Embed query (OpenRouter)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
@@ -59,8 +59,8 @@
         0
       ],
       "credentials": {
-        "openAiApi": {
-          "name": "OpenAI"
+        "openRouterApi": {
+          "name": "OpenRouter"
         }
       }
     },
@@ -150,19 +150,19 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.cohere.com/v2/rerank",
+        "url": "https://openrouter.ai/api/v1/rerank",
         "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "cohereApi",
+        "nodeCredentialType": "openRouterApi",
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: \"rerank-v3.5\", query: $json.query, documents: $json.documents, top_n: 5 }) }}",
+        "jsonBody": "={{ JSON.stringify({ model: \"cohere/rerank-v3.5\", query: $json.query, documents: $json.documents, top_n: 5 }) }}",
         "options": {
           "timeout": 30000
         }
       },
       "id": "79e50abf-5f1c-46dc-a732-0339fc7ba3f6",
-      "name": "Rerank (Cohere)",
+      "name": "Rerank (Cohere via OpenRouter)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
@@ -170,8 +170,8 @@
         -100
       ],
       "credentials": {
-        "cohereApi": {
-          "name": "Cohere"
+        "openRouterApi": {
+          "name": "OpenRouter"
         }
       }
     },
@@ -207,7 +207,7 @@
     },
     {
       "parameters": {
-        "content": "## search_recalls tool\nEmbed query → `hybrid_search()` (Postgres full text + pgvector, fused with RRF, optional domain/year filters) → Cohere Rerank top 5 → cited text block.\n\nReturns `NO_RELEVANT_RECORDS` below the relevance floor so the agent says \"not found\" instead of guessing.",
+        "content": "## search_recalls tool\nEmbed query → `hybrid_search()` (Postgres full text + pgvector, fused with RRF, optional domain/year filters) → Cohere Rerank (via OpenRouter) top 5 → cited text block.\n\nReturns `NO_RELEVANT_RECORDS` below the relevance floor so the agent says \"not found\" instead of guessing.",
         "width": 720,
         "height": 200,
         "color": 4
@@ -227,14 +227,14 @@
       "main": [
         [
           {
-            "node": "Embed query (OpenAI)",
+            "node": "Embed query (OpenRouter)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Embed query (OpenAI)": {
+    "Embed query (OpenRouter)": {
       "main": [
         [
           {
@@ -282,7 +282,7 @@
       "main": [
         [
           {
-            "node": "Rerank (Cohere)",
+            "node": "Rerank (Cohere via OpenRouter)",
             "type": "main",
             "index": 0
           }
@@ -296,7 +296,7 @@
         ]
       ]
     },
-    "Rerank (Cohere)": {
+    "Rerank (Cohere via OpenRouter)": {
       "main": [
         [
           {

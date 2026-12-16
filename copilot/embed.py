@@ -1,10 +1,15 @@
-"""Dense embeddings with an on-disk cache. Two backends:
+"""Dense embeddings and reranking, with an on-disk embedding cache. Two backends each:
 
-- local  (default): fastembed + BAAI/bge-small-en-v1.5, runs on CPU, no API key. Used in CI.
-- openai: text-embedding-3-small (same model the n8n + pgvector deployment uses). Needs OPENAI_API_KEY.
+Embeddings (EMBED_BACKEND)
+- local      (default): fastembed + BAAI/bge-small-en-v1.5 on CPU, no API key. Used in CI.
+- openrouter: openai/text-embedding-3-small through OpenRouter, the model the n8n + pgvector
+              deployment uses. Needs OPENROUTER_API_KEY.
+Reranking (RERANK_BACKEND)
+- local      (default): fastembed cross-encoder (BAAI/bge-reranker-base).
+- openrouter: cohere/rerank-v3.5 through OpenRouter, as in the n8n search tool.
 
-python -m copilot.embed                      # build cache for EMBED_BACKEND (default local)
-EMBED_BACKEND=openai python -m copilot.embed
+python -m copilot.embed                          # build the embedding cache for EMBED_BACKEND
+EMBED_BACKEND=openrouter RERANK_BACKEND=openrouter python -m evals.run_eval   # eval the production models
 
 load_retriever() returns a hybrid Retriever when a cache for the backend exists, else BM25-only.
 """
@@ -17,12 +22,23 @@ import urllib.request
 from copilot.retrieval import ROOT, Retriever, load_corpus
 
 CACHE = ROOT / "data" / "embeddings"
-MODELS = {"local": "BAAI/bge-small-en-v1.5", "openai": "text-embedding-3-small"}
-QUERY_PREFIX = {"local": "Represent this sentence for searching relevant passages: ", "openai": ""}
+MODELS = {"local": "BAAI/bge-small-en-v1.5", "openrouter": "openai/text-embedding-3-small"}
+QUERY_PREFIX = {"local": "Represent this sentence for searching relevant passages: ", "openrouter": ""}
+OPENROUTER = "https://openrouter.ai/api/v1"
 
 
 def backend() -> str:
     return os.environ.get("EMBED_BACKEND", "local")
+
+
+def _openrouter(endpoint: str, body: dict) -> dict:
+    req = urllib.request.Request(
+        f"{OPENROUTER}/{endpoint}",
+        data=json.dumps(body).encode(),
+        headers={"Authorization": f"Bearer {os.environ['OPENROUTER_API_KEY']}", "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
 
 
 def _cache_name(b: str) -> str:
@@ -33,14 +49,9 @@ _local_model = None
 
 
 def _embed(texts: list[str], b: str) -> list:
-    if b == "openai":
-        req = urllib.request.Request(
-            "https://api.openai.com/v1/embeddings",
-            data=json.dumps({"model": MODELS[b], "input": texts}).encode(),
-            headers={"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}", "Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return [d["embedding"] for d in json.load(r)["data"]]
+    if b == "openrouter":
+        data = _openrouter("embeddings", {"model": MODELS[b], "input": texts})["data"]
+        return [d["embedding"] for d in sorted(data, key=lambda d: d["index"])]
     global _local_model
     if _local_model is None:
         from fastembed import TextEmbedding
@@ -71,7 +82,7 @@ def load_retriever(b: str | None = None) -> Retriever:
     b = b or backend()
     docs = load_corpus()
     path = CACHE / f"{_cache_name(b)}.npy"
-    if not path.exists() or (b == "openai" and not os.environ.get("OPENAI_API_KEY")):
+    if not path.exists() or (b == "openrouter" and not os.environ.get("OPENROUTER_API_KEY")):
         return Retriever(docs)
     import numpy as np
     if json.loads((CACHE / f"{_cache_name(b)}.ids.json").read_text()) != [d.id for d in docs]:
@@ -88,7 +99,15 @@ _ce = None
 
 
 def _reranker():
-    """Local cross-encoder (fastembed). The n8n deployment uses Cohere Rerank for the same step."""
+    """Cross-encoder reranker: local fastembed by default, or cohere/rerank-v3.5 via OpenRouter."""
+    if os.environ.get("RERANK_BACKEND") == "openrouter" and os.environ.get("OPENROUTER_API_KEY"):
+        def rerank_remote(query: str, texts: list[str]) -> list[float]:
+            res = _openrouter("rerank", {"model": "cohere/rerank-v3.5", "query": query, "documents": texts})
+            scores = [0.0] * len(texts)
+            for r in res["results"]:
+                scores[r["index"]] = r["relevance_score"]
+            return scores
+        return rerank_remote
     try:
         from fastembed.rerank.cross_encoder import TextCrossEncoder
     except ImportError:

@@ -4,5 +4,5 @@ __pycache__/
 .DS_Store
 .env
 .env.*
-# OpenAI embeddings are rebuilt per user (paid API); the small local cache is committed for CI
-data/embeddings/text-embedding-3-small*
+# Paid-API embeddings are rebuilt per user; the small local cache is committed for CI
+data/embeddings/openai__*

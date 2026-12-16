@@ -14,19 +14,19 @@ const embedQuery = node({
   type: 'n8n-nodes-base.httpRequest',
   version: 4.5,
   config: {
-    name: 'Embed query (OpenAI)',
+    name: 'Embed query (OpenRouter)',
     parameters: {
       method: 'POST',
-      url: 'https://api.openai.com/v1/embeddings',
+      url: 'https://openrouter.ai/api/v1/embeddings',
       authentication: 'predefinedCredentialType',
-      nodeCredentialType: 'openAiApi',
+      nodeCredentialType: 'openRouterApi',
       sendBody: true,
       contentType: 'json',
       specifyBody: 'json',
-      jsonBody: expr('{{ JSON.stringify({ model: "text-embedding-3-small", input: [$json.query] }) }}'),
+      jsonBody: expr('{{ JSON.stringify({ model: "openai/text-embedding-3-small", input: [$json.query] }) }}'),
       options: { batching: { batch: { batchSize: 1, batchInterval: 300 } }, timeout: 60000 }
     },
-    credentials: { openAiApi: newCredential('OpenAI') }
+    credentials: { openRouterApi: newCredential('OpenRouter') }
   },
   output: [{ data: [{ index: 0, embedding: [0.01, 0.02] }] }]
 });
@@ -75,19 +75,19 @@ const rerank = node({
   type: 'n8n-nodes-base.httpRequest',
   version: 4.5,
   config: {
-    name: 'Rerank (Cohere)',
+    name: 'Rerank (Cohere via OpenRouter)',
     parameters: {
       method: 'POST',
-      url: 'https://api.cohere.com/v2/rerank',
+      url: 'https://openrouter.ai/api/v1/rerank',
       authentication: 'predefinedCredentialType',
-      nodeCredentialType: 'cohereApi',
+      nodeCredentialType: 'openRouterApi',
       sendBody: true,
       contentType: 'json',
       specifyBody: 'json',
-      jsonBody: expr('{{ JSON.stringify({ model: "rerank-v3.5", query: $json.query, documents: $json.documents, top_n: 5 }) }}'),
+      jsonBody: expr('{{ JSON.stringify({ model: "cohere/rerank-v3.5", query: $json.query, documents: $json.documents, top_n: 5 }) }}'),
       options: { timeout: 30000 }
     },
-    credentials: { cohereApi: newCredential('Cohere') }
+    credentials: { openRouterApi: newCredential('OpenRouter') }
   },
   output: [{ results: [{ index: 0, relevance_score: 0.92 }] }]
 });
@@ -107,7 +107,7 @@ const empty = node({
 });
 
 const note = sticky(
-  '## search_recalls tool\nEmbed query → `hybrid_search()` (full-text + pgvector, fused with RRF, optional domain/year filters) → Cohere Rerank top 5 → cited text block. Returns NO_RELEVANT_RECORDS below the relevance floor so the agent can say "not found" instead of guessing.',
+  '## search_recalls tool\nEmbed query → `hybrid_search()` (full-text + pgvector, fused with RRF, optional domain/year filters) → Cohere Rerank (via OpenRouter) top 5 → cited text block. Returns NO_RELEVANT_RECORDS below the relevance floor so the agent can say "not found" instead of guessing.',
   [embedQuery, buildSql, runSql, prep],
   { color: 4 }
 );
