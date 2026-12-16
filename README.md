@@ -1,6 +1,6 @@
 # Recall Radar
 
-**A RAG copilot over 1,632 real safety recalls (US vehicles and software-caused medical-device failures) that cites every claim, says "not found" instead of guessing, and turns failure modes into test scenarios. Every retrieval design decision is backed by a golden eval set that runs in CI.**
+**Ask 1,632 real safety recalls (cars and medical devices) a question in plain words, and get an answer with its sources.**
 
 Built with Python · Postgres + pgvector · n8n · OpenRouter (Claude, embeddings, Cohere Rerank) · fastembed · Langfuse · GitHub Actions
 
@@ -33,6 +33,8 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 - **RAG:** retrieval-augmented generation. Find the relevant documents first, then let the AI answer only from them.
 - **Reranker:** the second model that re-orders the top results.
 - **Golden set:** test questions whose right answers are known in advance.
+
+**For engineers:** A RAG copilot over 1,632 real safety recalls (US vehicles and software-caused medical-device failures) that cites every claim, says "not found" instead of guessing, and turns failure modes into test scenarios. Every retrieval design decision is backed by a golden eval set that runs in CI.
 
 ## Why
 
