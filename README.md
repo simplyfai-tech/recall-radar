@@ -40,7 +40,7 @@ Reproduce: `python -m evals.run_eval --mode hybrid_rerank`. Per-question results
 1. **The first golden set was too easy.** My paraphrases reused the recalls' own words and BM25 scored 100%. A golden set the baseline aces can't measure improvement, so I added 12 *hard paraphrases* that describe the failure the way a user would ("hydraulic fluid used for stopping", "fogged-up front glass"). BM25 dropped to 17% on them: that gap is the real problem RAG has to solve.
 2. **Plain hybrid search made things worse.** Fusing BM25 with dense retrieval (RRF) scored *below* dense alone on hard questions (33% vs 58%), because confident-but-wrong keyword matches crowded out good semantic matches. The intuitive "hybrid is always better" didn't hold here.
 3. **The reranker is what makes hybrid work.** Taking the top 20 from *each* retriever separately (not from the fused list) and reranking with a cross-encoder lifted hard-question hit@5 to 67% and hit@1 from 0.56 to 0.72. Of two rerankers tested, bge-reranker-base beat ms-marco-MiniLM-L-12 (0.88 vs 0.81 hit@5).
-4. **Still missing (4 of 32):** questions where the user's words share no concepts with the record ("creep through a four-way junction" for a rolling stop). Next lever: LLM query rewriting, measured on the same set.
+4. **Known limit (4 of 32):** questions whose wording shares no concepts with the record ("creep through a four-way junction" for a rolling stop). The golden set keeps them in, so any change to retrieval is measured against them.
 
 ## Architecture
 
@@ -132,7 +132,7 @@ tests/                     unit tests + n8n code integration test
 .github/workflows/eval.yml CI: unit tests + eval gates on every push
 ```
 
-## What I'd do next
+## Roadmap
 
 - LLM query rewriting (HyDE / multi-query) for the 4 remaining misses, kept only if the golden set improves
 - Answer-level eval: citation faithfulness and "not found" accuracy with an LLM judge calibrated against hand labels
